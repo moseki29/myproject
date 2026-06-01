@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Sign Up - Study Assistant{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="margin-top: 30px;">
+    <div></div>
+    <div class="card" style="margin-top: 0;">
+        <h2 style="margin-bottom: 30px; color: var(--primary);">🚀 Create Your Account</h2>
+        
+        <form id="signupForm">
+            <div class="form-group">
+                <label for="name">Full Name</label>
+                <input type="text" id="name" name="name" required placeholder="John Doe">
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" name="email" required placeholder="your@email.com">
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required placeholder="••••••••">
+            </div>
+
+            <div class="form-group">
+                <label for="student_type">What type of student are you?</label>
+                <select id="student_type" name="student_type" required>
+                    <option value="Balanced">Balanced Learner</option>
+                    <option value="Gamer">Gamer Student (prefer gamified learning)</option>
+                    <option value="Visual">Visual Learner (diagrams, charts)</option>
+                    <option value="Auditory">Auditory Learner (listening, discussion)</option>
+                    <option value="Kinesthetic">Kinesthetic Learner (hands-on, practice)</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-success" style="width: 100%; margin-top: 10px;">Create Account</button>
+        </form>
+
+        <p style="margin-top: 20px; text-align: center;">
+            Already have an account? <a href="/login" style="color: var(--primary); text-decoration: none; font-weight: 600;">Login here</a>
+        </p>
+    </div>
+    <div></div>
+</div>
+
+<script>
+    document.getElementById('signupForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const name = document.getElementById('name').value;
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        const student_type = document.getElementById('student_type').value;
+
+        try {
+            const response = await fetch('/signup', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: `name=${encodeURIComponent(name)}&email=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}&student_type=${encodeURIComponent(student_type)}`
+            });
+
+            if (response.ok) {
+                showNotification('Account created successfully! Redirecting...', 'success');
+                setTimeout(() => {
+                    window.location.href = '/setup-modules';
+                }, 2000);
+            } else {
+                const data = await response.json();
+                showNotification(data.error || 'Signup failed', 'error');
+            }
+        } catch (error) {
+            showNotification('Signup error: ' + error.message, 'error');
+        }
+    });
+</script>
+{% endblock %}

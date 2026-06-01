@@ -1,0 +1,589 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Study Assistant{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 10px;
+        margin-bottom: 30px;
+    }
+
+    .dashboard-header h1 {
+        margin-bottom: 10px;
+        font-size: 32px;
+    }
+
+    .quick-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .stat-box {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        border-left: 5px solid var(--primary);
+    }
+
+    .stat-box.success {
+        border-left-color: var(--success);
+    }
+
+    .stat-box.warning {
+        border-left-color: var(--warning);
+    }
+
+    .stat-number {
+        font-size: 28px;
+        font-weight: bold;
+        color: var(--primary);
+    }
+
+    .stat-label {
+        font-size: 12px;
+        color: var(--gray);
+        margin-top: 5px;
+    }
+
+    .module-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        border-top: 5px solid;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+
+    .module-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    }
+
+    .module-name {
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+
+    .module-info {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: var(--gray);
+        margin-bottom: 10px;
+    }
+
+    .difficulty-bar {
+        background: var(--light);
+        height: 8px;
+        border-radius: 5px;
+        overflow: hidden;
+        margin-top: 10px;
+    }
+
+    .difficulty-fill {
+        height: 100%;
+        background: var(--primary);
+        transition: width 0.3s;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 10px;
+        margin-top: 15px;
+    }
+
+    .action-buttons button {
+        flex: 1;
+        padding: 8px 12px;
+        font-size: 12px;
+    }
+
+    .section-title {
+        font-size: 24px;
+        font-weight: bold;
+        margin-bottom: 20px;
+        color: var(--dark);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 40px;
+        color: var(--gray);
+    }
+
+    .empty-state-icon {
+        font-size: 48px;
+        margin-bottom: 15px;
+    }
+
+    @media (max-width: 768px) {
+        .quick-stats {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .module-card {
+            margin-bottom: 15px;
+        }
+
+        .action-buttons {
+            flex-direction: column;
+        }
+    }
+
+    .timetable-wrapper {
+        overflow-x: auto;
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+    }
+
+    .timetable-grid {
+        display: grid;
+        grid-template-columns: 150px repeat(7, 1fr);
+        gap: 0;
+        min-width: 1000px;
+    }
+
+    .timetable-header {
+        font-weight: bold;
+        background: var(--primary);
+        color: white;
+        padding: 12px 8px;
+        text-align: center;
+        border: 1px solid var(--light);
+    }
+
+    .timetable-time-header {
+        background: var(--gray);
+        color: white;
+    }
+
+    .timetable-day {
+        text-align: center;
+        font-size: 13px;
+    }
+
+    .timetable-cell {
+        border: 1px solid var(--light);
+        padding: 8px;
+        font-size: 11px;
+        min-height: 60px;
+        background: white;
+    }
+
+    .timetable-cell.filled {
+        background: var(--light);
+    }
+
+    .timetable-entry {
+        background: linear-gradient(135deg, var(--primary), var(--secondary, #667eea));
+        color: white;
+        padding: 6px;
+        border-radius: 5px;
+        font-size: 10px;
+        margin-bottom: 4px;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+
+    .timetable-entry:hover {
+        transform: scale(1.05);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .timetable-module {
+        font-weight: bold;
+        font-size: 11px;
+    }
+
+    .timetable-time {
+        font-size: 9px;
+        opacity: 0.9;
+    }
+
+    .timetable-method {
+        font-size: 9px;
+        opacity: 0.8;
+    }
+
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <h1>Welcome back, {{ user.name }}! 👋</h1>
+    <p>Your {{ user.student_type }} learning profile is active</p>
+</div>
+
+<div class="quick-stats">
+    <div class="stat-box">
+        <div class="stat-number" id="totalHours">0</div>
+        <div class="stat-label">Hours Studied</div>
+    </div>
+    <div class="stat-box success">
+        <div class="stat-number" id="studyStreak">0</div>
+        <div class="stat-label">Day Streak 🔥</div>
+    </div>
+    <div class="stat-box warning">
+        <div class="stat-number" id="totalSessions">0</div>
+        <div class="stat-label">Study Sessions</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-number" id="avgEffectiveness">0</div>
+        <div class="stat-label">Avg. Effectiveness</div>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom: 30px;">
+    <h2 class="section-title">📚 Your Modules</h2>
+    
+    {% if modules %}
+        <div class="grid-3" id="modulesContainer">
+            <!-- Modules will be loaded here -->
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">📭</div>
+            <h3>No modules yet</h3>
+            <p>Start by adding your modules to get personalized study recommendations.</p>
+            <a href="/setup-modules" class="btn btn-primary" style="margin-top: 15px;">Add Your First Module</a>
+        </div>
+    {% endif %}
+</div>
+
+<div class="card" style="margin-bottom: 30px;">
+    <h2 class="section-title">📅 Your Weekly Timetable</h2>
+    
+    <div style="margin-bottom: 15px;">
+        <button id="generateTimetableBtn" class="btn btn-success">Generate Timetable</button>
+        <button id="clearTimetableBtn" class="btn btn-danger" style="display: none;">Clear Timetable</button>
+    </div>
+    
+    <div id="timetableContainer" style="display: none;">
+        <div class="timetable-wrapper">
+            <div id="timetableContent"></div>
+        </div>
+    </div>
+    
+    <div id="timetableEmpty" class="empty-state">
+        <div class="empty-state-icon">⏰</div>
+        <h3>No timetable yet</h3>
+        <p>Generate a personalized timetable based on your modules and learning style.</p>
+    </div>
+</div>
+
+<div class="card">
+    <h2 class="section-title">📝 Log Study Session</h2>
+    
+    <form id="logSessionForm">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="module">Module</label>
+                <select id="module" name="module_id" required>
+                    <option value="">Select a module...</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="date">Date</label>
+                <input type="date" id="date" name="date" required>
+            </div>
+
+            <div class="form-group">
+                <label for="duration">Duration (minutes)</label>
+                <input type="number" id="duration" name="duration_mins" min="1" max="480" required placeholder="60">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="method">Study Method</label>
+                <select id="method" name="study_method" required>
+                    <option value="">Select method...</option>
+                    <option value="Revision">📖 Revision</option>
+                    <option value="Practice Questions">❓ Practice Questions</option>
+                    <option value="Active Recall">🧠 Active Recall</option>
+                    <option value="Spaced Repetition">🔄 Spaced Repetition</option>
+                    <option value="Note-taking">📝 Note-taking</option>
+                    <option value="Group Study">👥 Group Study</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="effectiveness">Effectiveness (1-5)</label>
+                <select id="effectiveness" name="effectiveness" required>
+                    <option value="">Rate effectiveness...</option>
+                    <option value="1">😞 1 - Not effective</option>
+                    <option value="2">😐 2 - Somewhat effective</option>
+                    <option value="3">😊 3 - Effective</option>
+                    <option value="4">😄 4 - Very effective</option>
+                    <option value="5">🤩 5 - Extremely effective</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="topics">Topics Covered</label>
+            <input type="text" id="topics" name="topics_covered" placeholder="e.g., Chapter 5, Quadratic equations">
+        </div>
+
+        <div class="form-group">
+            <label for="notes">Notes (optional)</label>
+            <textarea id="notes" name="notes" rows="3" placeholder="Any observations about your study session..."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-success" style="width: 100%;">Log Study Session</button>
+    </form>
+</div>
+
+<script>
+    // Set today's date
+    document.getElementById('date').valueAsDate = new Date();
+
+    // Load modules
+    async function loadModules() {
+        try {
+            const modules = await apiCall('/modules');
+            const moduleSelect = document.getElementById('module');
+            const modulesContainer = document.getElementById('modulesContainer');
+
+            if (modules.length === 0) {
+                return;
+            }
+
+            // Populate select
+            modules.forEach(mod => {
+                const option = document.createElement('option');
+                option.value = mod.id;
+                option.textContent = `${mod.code} - ${mod.name}`;
+                moduleSelect.appendChild(option);
+            });
+
+            // Display module cards
+            modulesContainer.innerHTML = '';
+            modules.forEach(mod => {
+                const card = document.createElement('div');
+                card.className = 'module-card';
+                card.style.borderTopColor = mod.color;
+                
+                const difficultyPercent = (mod.difficulty / 5) * 100;
+                const challengePercent = (mod.challenge / 5) * 100;
+
+                card.innerHTML = `
+                    <div class="module-name">${mod.code}</div>
+                    <div class="module-info">
+                        <span>Credits: ${mod.credits}</span>
+                        <span>Target: ${mod.target_grade || 'Not set'}</span>
+                    </div>
+                    <div style="font-size: 12px; color: var(--gray); margin-bottom: 10px;">
+                        Difficulty: ${mod.difficulty}/5 | Challenge: ${mod.challenge}/5
+                    </div>
+                    <div class="difficulty-bar">
+                        <div class="difficulty-fill" style="width: ${difficultyPercent}%"></div>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" onclick="editModule(${mod.id})">Edit</button>
+                        <button class="btn btn-danger" onclick="deleteModule(${mod.id})">Delete</button>
+                    </div>
+                `;
+                modulesContainer.appendChild(card);
+            });
+        } catch (error) {
+            showNotification('Error loading modules: ' + error.message, 'error');
+        }
+    }
+
+    // Load analytics
+    async function loadAnalytics() {
+        try {
+            const data = await apiCall('/api/analytics');
+            document.getElementById('totalHours').textContent = data.total_hours.toFixed(1);
+            document.getElementById('studyStreak').textContent = data.streak;
+            document.getElementById('totalSessions').textContent = data.total_sessions;
+            document.getElementById('avgEffectiveness').textContent = data.avg_effectiveness.toFixed(1);
+        } catch (error) {
+            console.error('Error loading analytics:', error);
+        }
+    }
+
+    // Log study session with offline support
+    document.getElementById('logSessionForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const formData = {
+            module_id: parseInt(document.getElementById('module').value),
+            date: document.getElementById('date').value,
+            duration_mins: parseInt(document.getElementById('duration').value),
+            study_method: document.getElementById('method').value,
+            effectiveness: parseInt(document.getElementById('effectiveness').value),
+            topics_covered: document.getElementById('topics').value,
+            notes: document.getElementById('notes').value
+        };
+
+        try {
+            // Use offline-aware logging function
+            const result = await logStudySessionWithOfflineSupport(formData);
+            
+            if (result.offline) {
+                showNotification('📝 Session saved offline. Will sync when online.', 'info');
+            } else {
+                showNotification('Study session logged! Great work! 🎉', 'success');
+            }
+            
+            document.getElementById('logSessionForm').reset();
+            document.getElementById('date').valueAsDate = new Date();
+            loadAnalytics();
+        } catch (error) {
+            showNotification('Error logging session: ' + error.message, 'error');
+        }
+    });
+
+    function editModule(id) {
+        // TODO: Implement edit functionality
+        showNotification('Edit functionality coming soon!', 'info');
+    }
+
+    function deleteModule(id) {
+        if (confirm('Are you sure you want to delete this module?')) {
+            apiCall(`/module/${id}`, 'DELETE')
+                .then(() => {
+                    showNotification('Module deleted', 'success');
+                    loadModules();
+                    loadTimetable();
+                })
+                .catch(error => showNotification('Error: ' + error.message, 'error'));
+        }
+    }
+
+    // Load timetable
+    async function loadTimetable() {
+        try {
+            const timetable = await apiCall('/timetable');
+            const container = document.getElementById('timetableContainer');
+            const empty = document.getElementById('timetableEmpty');
+            const clearBtn = document.getElementById('clearTimetableBtn');
+            
+            const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+            const timeSlots = ['09:00', '10:30', '11:00', '12:00', '13:00', '13:30', '14:00', '15:00', '16:00', '16:30', '17:00', '18:00', '19:00', '20:00', '21:00'];
+            
+            if (Object.keys(timetable).length === 0) {
+                container.style.display = 'none';
+                empty.style.display = 'block';
+                clearBtn.style.display = 'none';
+                return;
+            }
+            
+            // Create timetable grid
+            let html = '<div class="timetable-grid">';
+            
+            // Header row
+            html += '<div class="timetable-header timetable-time-header">Time</div>';
+            days.forEach(day => {
+                html += `<div class="timetable-header timetable-day">${day}</div>`;
+            });
+            
+            // Time slots - simplified to show entries directly
+            const allEntries = [];
+            for (const day in timetable) {
+                allEntries.push(...timetable[day]);
+            }
+            
+            // Group entries by start time
+            const entryMap = {};
+            allEntries.forEach(entry => {
+                const key = `${entry.day_of_week}-${entry.start_time}`;
+                if (!entryMap[key]) {
+                    entryMap[key] = [];
+                }
+                entryMap[key].push(entry);
+            });
+            
+            // Get unique times
+            const uniqueTimes = [...new Set(allEntries.map(e => e.start_time))].sort();
+            
+            // Build rows for each time slot
+            uniqueTimes.forEach(time => {
+                html += `<div class="timetable-header" style="background: var(--gray); color: white;">${time}</div>`;
+                
+                for (let dayIndex = 0; dayIndex < 7; dayIndex++) {
+                    const key = `${dayIndex}-${time}`;
+                    const entries = entryMap[key] || [];
+                    
+                    html += '<div class="timetable-cell' + (entries.length > 0 ? ' filled' : '') + '">';
+                    entries.forEach(entry => {
+                        html += `
+                            <div class="timetable-entry" title="${entry.module_name}">
+                                <div class="timetable-module">${entry.module_name}</div>
+                                <div class="timetable-time">${entry.start_time} - ${entry.end_time}</div>
+                                <div class="timetable-method">${entry.study_method}</div>
+                            </div>
+                        `;
+                    });
+                    html += '</div>';
+                }
+            });
+            
+            html += '</div>';
+            
+            document.getElementById('timetableContent').innerHTML = html;
+            container.style.display = 'block';
+            empty.style.display = 'none';
+            clearBtn.style.display = 'inline-block';
+        } catch (error) {
+            console.error('Error loading timetable:', error);
+        }
+    }
+
+    // Generate timetable
+    document.getElementById('generateTimetableBtn').addEventListener('click', async function() {
+        try {
+            const modules = await apiCall('/modules');
+            if (modules.length === 0) {
+                showNotification('Please add modules first before generating a timetable.', 'warning');
+                return;
+            }
+            
+            const result = await apiCall('/generate-timetable', 'POST', {});
+            showNotification('Timetable generated successfully! 🎉', 'success');
+            loadTimetable();
+        } catch (error) {
+            showNotification('Error generating timetable: ' + error.message, 'error');
+        }
+    });
+
+    // Clear timetable
+    document.getElementById('clearTimetableBtn').addEventListener('click', async function() {
+        if (!confirm('Are you sure you want to clear your timetable? This cannot be undone.')) {
+            return;
+        }
+        
+        try {
+            const timetable = await apiCall('/timetable');
+            for (const day in timetable) {
+                for (const entry of timetable[day]) {
+                    await apiCall(`/timetable/${entry.id}`, 'DELETE');
+                }
+            }
+            showNotification('Timetable cleared', 'success');
+            loadTimetable();
+        } catch (error) {
+            showNotification('Error clearing timetable: ' + error.message, 'error');
+        }
+    });
+
+    // Initialize
+    loadModules();
+    loadAnalytics();
+    loadTimetable();
+    setInterval(loadAnalytics, 60000); // Refresh every minute
+</script>
+{% endblock %}

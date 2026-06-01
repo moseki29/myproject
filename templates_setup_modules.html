@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block title %}Setup Modules - Study Assistant{% endblock %}
+
+{% block extra_css %}
+<style>
+    .module-form-container {
+        max-width: 600px;
+        margin: 0 auto;
+    }
+
+    .added-modules {
+        margin-top: 30px;
+    }
+
+    .module-item {
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-left: 5px solid var(--primary);
+    }
+
+    .module-details {
+        flex: 1;
+    }
+
+    .module-details strong {
+        display: block;
+        margin-bottom: 5px;
+    }
+
+    .module-details small {
+        color: var(--gray);
+        display: block;
+        margin-bottom: 3px;
+    }
+
+    .difficulty-pill {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        margin-right: 8px;
+    }
+
+    .color-picker {
+        width: 50px;
+        height: 40px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+
+    .difficulty-slider {
+        width: 100%;
+    }
+
+    .slider-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: var(--gray);
+        margin-top: 5px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="text-align: center; margin-bottom: 30px;">
+    <h1>📚 Add Your Study Modules</h1>
+    <p style="color: var(--gray); font-size: 16px; margin-top: 10px;">Tell us about the subjects you're studying so we can create a personalized timetable.</p>
+</div>
+
+<div class="module-form-container">
+    <div class="card">
+        <h3 style="margin-bottom: 20px;">➕ Add New Module</h3>
+        
+        <form id="addModuleForm">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="name">Module Name *</label>
+                    <input type="text" id="name" name="name" required placeholder="e.g., Mathematics, Physics">
+                </div>
+
+                <div class="form-group">
+                    <label for="code">Module Code *</label>
+                    <input type="text" id="code" name="code" required placeholder="e.g., MATH101">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="credits">Credits *</label>
+                    <input type="number" id="credits" name="credits" min="1" max="12" value="3" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="target_grade">Target Grade</label>
+                    <input type="text" id="target_grade" name="target_grade" placeholder="e.g., A, B+, 80%">
+                </div>
+
+                <div class="form-group">
+                    <label for="color">Module Color</label>
+                    <input type="color" id="color" name="color" value="#3498db" class="color-picker">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="difficulty">Difficulty Level *</label>
+                <input type="range" id="difficulty" name="difficulty" min="1" max="5" value="3" class="difficulty-slider">
+                <div class="slider-labels">
+                    <span>Easy</span>
+                    <span id="difficultyValue">3/5</span>
+                    <span>Very Hard</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="challenge">Challenge Level *</label>
+                <input type="range" id="challenge" name="challenge" min="1" max="5" value="3" class="difficulty-slider">
+                <div class="slider-labels">
+                    <span>Low</span>
+                    <span id="challengeValue">3/5</span>
+                    <span>Very High</span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Add Module</button>
+        </form>
+    </div>
+
+    <div class="added-modules" id="addedModulesContainer" style="display: none;">
+        <h3 style="margin-bottom: 15px;">✅ Your Modules</h3>
+        <div id="modulesList"></div>
+        
+        <a href="/dashboard" class="btn btn-success" style="width: 100%; text-align: center; margin-top: 20px;">Continue to Dashboard →</a>
+    </div>
+
+    {% if not modules %}
+    <div style="text-align: center; margin-top: 40px; padding: 20px; background: linear-gradient(135deg, #e0f7fa 0%, #e8f5e9 100%); border-radius: 10px;">
+        <h4>💡 Pro Tips</h4>
+        <ul style="list-style: none; text-align: left; display: inline-block; margin-top: 15px;">
+            <li style="margin-bottom: 10px;">🎯 <strong>Difficulty:</strong> How hard is the content? (e.g., prerequisite knowledge needed)</li>
+            <li style="margin-bottom: 10px;">📊 <strong>Challenge:</strong> How much effort is required? (e.g., workload, problem complexity)</li>
+            <li style="margin-bottom: 10px;">⏰ We'll allocate more study time to higher difficulty/challenge modules</li>
+            <li>🎨 Choose colors to easily identify modules in your timetable</li>
+        </ul>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    // Update difficulty/challenge labels
+    document.getElementById('difficulty').addEventListener('input', function() {
+        document.getElementById('difficultyValue').textContent = this.value + '/5';
+    });
+
+    document.getElementById('challenge').addEventListener('input', function() {
+        document.getElementById('challengeValue').textContent = this.value + '/5';
+    });
+
+    // Add module
+    document.getElementById('addModuleForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const formData = {
+            name: document.getElementById('name').value,
+            code: document.getElementById('code').value,
+            credits: parseInt(document.getElementById('credits').value),
+            difficulty: parseInt(document.getElementById('difficulty').value),
+            challenge: parseInt(document.getElementById('challenge').value),
+            target_grade: document.getElementById('target_grade').value,
+            color: document.getElementById('color').value
+        };
+
+        try {
+            const result = await apiCall('/setup-modules', 'POST', formData);
+            showNotification('Module added! ✨', 'success');
+            document.getElementById('addModuleForm').reset();
+            document.getElementById('difficulty').value = 3;
+            document.getElementById('challenge').value = 3;
+            document.getElementById('difficultyValue').textContent = '3/5';
+            document.getElementById('challengeValue').textContent = '3/5';
+            document.getElementById('color').value = '#3498db';
+            
+            loadModules();
+        } catch (error) {
+            showNotification('Error adding module: ' + error.message, 'error');
+        }
+    });
+
+    // Load and display modules
+    async function loadModules() {
+        try {
+            const modules = await apiCall('/modules');
+            
+            if (modules.length === 0) {
+                document.getElementById('addedModulesContainer').style.display = 'none';
+                return;
+            }
+
+            document.getElementById('addedModulesContainer').style.display = 'block';
+            const list = document.getElementById('modulesList');
+            list.innerHTML = '';
+
+            modules.forEach(mod => {
+                const item = document.createElement('div');
+                item.className = 'module-item';
+                item.style.borderLeftColor = mod.color;
+
+                item.innerHTML = `
+                    <div class="module-details">
+                        <strong style="color: ${mod.color};">${mod.code} - ${mod.name}</strong>
+                        <small>Credits: ${mod.credits} | Target: ${mod.target_grade || 'Not set'}</small>
+                        <div>
+                            <span class="difficulty-pill" style="background: #ebf5fb; color: var(--primary);">Difficulty: ${mod.difficulty}/5</span>
+                            <span class="difficulty-pill" style="background: #fef5e7; color: var(--warning);">Challenge: ${mod.challenge}/5</span>
+                        </div>
+                    </div>
+                    <button class="btn btn-danger" onclick="removeModule(${mod.id})" style="margin-left: 10px;">✕</button>
+                `;
+                list.appendChild(item);
+            });
+        } catch (error) {
+            console.error('Error loading modules:', error);
+        }
+    }
+
+    function removeModule(id) {
+        if (confirm('Remove this module?')) {
+            apiCall(`/module/${id}`, 'DELETE')
+                .then(() => {
+                    showNotification('Module removed', 'success');
+                    loadModules();
+                })
+                .catch(error => showNotification('Error: ' + error.message, 'error'));
+        }
+    }
+
+    // Initial load
+    loadModules();
+</script>
+{% endblock %}
